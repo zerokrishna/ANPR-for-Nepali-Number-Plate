@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ANPR YOLO Demo</title>
+    <style>
+       
+        /* Global styles */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            font-size: 36px;
+        }
+        
+        .item{
+            
+            width:50%;
+            margin: 0 auto;
+            padding-top:80px;
+            padding-left:120px;
+        }
+
+        /* Button styling */
+        button ,#images {
+            background-color: #28a745; /* Green */
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        button:hover,#images {
+            background-color: #218838;
+            transform: translateY(-2px);
+        }
+
+        input[type="file"] {
+            margin-right: 10px;
+        }
+
+        /* Status text */
+        #status {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            color: #555;
+        }
+
+        /* Results container */
+        #results {
+            background-color:transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Individual result card */
+        .result {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 15px;
+            max-width:1100px;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            
+            margin-bottom:40px;
+            width: 100%;
+        }
+
+        .result:hover {
+            transform: scale(1.03);
+        }
+
+        .result img {
+            width: 50%;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+            max-height:250px;
+        }
+
+        .plate {
+            font-size: 40px;
+            font-weight: bold;
+            color: #333;
+            margin:40px 50px;
+            
+        }
+    </style>
+</head>
+
+<body>
+    
+    <div class = "flex-container">  
+        <h2>Automatic Number Plate Recognition</h2>
+        <div class="item">
+        <input type="file" id="images" multiple accept="image/*">
+        <button onclick="uploadImages()">Upload</button>
+        </div>
+        
+    </div>
+
+    <p id="status"></p>
+
+    <div id="results"></div>
+
+    <script>
+    function uploadImages() {
+        const input = document.getElementById("images");
+        const files = input.files;
+
+        if (files.length === 0) {
+            alert("Select at least one image");
+            return;
+        }
+
+        document.getElementById("status").innerText = "⏳ Processing images...";
+        document.getElementById("results").innerHTML = "";
+
+        const formData = new FormData();
+        for (let i = 0; i < files.length; i++) {
+            formData.append("images", files[i]);
+        }
+
+        fetch("http://127.0.0.1:5000/predict", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("status").innerText = "Done";
+
+            data.forEach(item => {
+                const div = document.createElement("div");
+                div.className = "result";
+
+                div.innerHTML = `
+                    <img src="data:image/jpeg;base64,${item.image}">
+                    <div class="plate">
+                        ${item.filename}<br>
+                        Plate: ${item.plate}
+                    </div>
+                `;
+
+                document.getElementById("results").appendChild(div);
+            });
+        })
+        .catch(err => {
+            document.getElementById("status").innerText = " Error processing images";
+            console.error(err);
+        });
+    }
+    </script>
+</body>
+</html>
